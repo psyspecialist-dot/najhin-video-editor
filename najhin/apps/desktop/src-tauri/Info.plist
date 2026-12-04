@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <!-- Merged into the app bundle by Tauri. macOS refuses capture/mic/camera access without these usage strings. -->
+  <key>NSCameraUsageDescription</key><string>Najhin uses the camera for webcam picture-in-picture while recording.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Najhin records your microphone for voice-over and screen recordings.</string>
+  <key>NSScreenCaptureUsageDescription</key><string>Najhin captures your screen for screen recordings.</string>
+  <key>CFBundleDocumentTypes</key><array><dict>
+    <key>CFBundleTypeName</key><string>Najhin Project</string><key>CFBundleTypeRole</key><string>Editor</string>
+    <key>LSHandlerRank</key><string>Owner</string><key>LSItemContentTypes</key><array><string>app.najhin.project</string></array>
+  </dict></array>
+  <key>UTExportedTypeDeclarations</key><array><dict>
+    <key>UTTypeIdentifier</key><string>app.najhin.project</string><key>UTTypeDescription</key><string>Najhin Project</string>
+    <key>UTTypeConformsTo</key><array><string>public.json</string></array>
+    <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>najhin</string></array></dict>
+  </dict></array>
+</dict></plist>

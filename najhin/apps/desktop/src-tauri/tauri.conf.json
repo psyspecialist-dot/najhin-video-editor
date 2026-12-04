@@ -1,0 +1,130 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Najhin",
+  "version": "1.0.6",
+  "identifier": "app.najhin.desktop",
+  "build": {
+    "beforeDevCommand": "pnpm --filter @najhin/desktop dev:ui",
+    "beforeBuildCommand": "pnpm --filter @najhin/desktop build:ui",
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Najhin",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1024,
+        "minHeight": 640,
+        "resizable": true,
+        "decorations": true,
+        "theme": "Dark",
+        "label": "main",
+        "center": true,
+        "dragDropEnabled": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost https://asset.localhost blob: data:; media-src 'self' asset: http://asset.localhost https://asset.localhost blob:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost https://ipc.localhost; worker-src 'self' blob:; font-src 'self' data:",
+      "assetProtocol": {
+        "enable": true,
+        "scope": [
+          "$APPCACHE/**",
+          "$HOME/**",
+          "$VIDEO/**",
+          "$DOCUMENT/**",
+          "$DESKTOP/**",
+          "$DOWNLOAD/**",
+          "$TEMP/**"
+        ]
+      }
+    },
+    "withGlobalTauri": false
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis",
+      "msi",
+      "dmg",
+      "app"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "externalBin": [
+      "binaries/ffmpeg",
+      "binaries/ffprobe"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "12.3",
+      "entitlements": "entitlements.plist",
+      "hardenedRuntime": true,
+      "dmg": {
+        "appPosition": {
+          "x": 180,
+          "y": 170
+        },
+        "applicationFolderPosition": {
+          "x": 480,
+          "y": 170
+        },
+        "windowSize": {
+          "width": 660,
+          "height": 400
+        }
+      }
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "perMachine",
+        "languages": [
+          "English",
+          "French",
+          "Arabic"
+        ],
+        "displayLanguageSelector": true,
+        "startMenuFolder": "Najhin"
+      },
+      "wix": {
+        "language": [
+          "en-US"
+        ]
+      },
+      "digestAlgorithm": "sha256",
+      "timestampUrl": "http://timestamp.digicert.com",
+      "webviewInstallMode": {
+        "type": "offlineInstaller",
+        "silent": true
+      }
+    },
+    "android": {
+      "minSdkVersion": 28
+    },
+    "iOS": {
+      "minimumSystemVersion": "15.0"
+    },
+    "category": "Video",
+    "shortDescription": "Fast native video editor & screen recorder",
+    "longDescription": "Najhin runs as a standalone native app: Rust + FFmpeg sidecar on desktop (NVENC / QuickSync / AMF / VideoToolbox), native WebView + WebCodecs on Android/iOS. No browser tab, no PWA wrapper.",
+    "createUpdaterArtifacts": false,
+    "copyright": "© Najhin",
+    "publisher": "Najhin",
+    "fileAssociations": [
+      {
+        "ext": [
+          "najhin"
+        ],
+        "name": "Najhin Project",
+        "description": "Najhin video project",
+        "role": "Editor",
+        "mimeType": "application/x-najhin-project"
+      }
+    ]
+  }
+}

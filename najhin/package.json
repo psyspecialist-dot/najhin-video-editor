@@ -1,0 +1,16 @@
+{
+  "name": "najhin",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "scripts": {
+    "dev": "pnpm --filter @najhin/desktop tauri dev",
+    "build": "pnpm --filter @najhin/desktop tauri build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "fetch:ffmpeg": "bash scripts/fetch-ffmpeg.sh"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

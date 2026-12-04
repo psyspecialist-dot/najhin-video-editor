@@ -1,0 +1,2 @@
+{ "extends": "../../tsconfig.base.json", "include": ["src"],
+  "compilerOptions": { "paths": { "@najhin/shared-types": ["../../packages/shared-types/src/index.ts"], "@najhin/timeline-engine": ["../../packages/timeline-engine/src/index.ts"], "@najhin/web-media/export": ["../../packages/web-media/src/export.ts"], "@najhin/web-media": ["../../packages/web-media/src/index.ts"], "@najhin/web-recorder": ["../../packages/web-recorder/src/index.ts"] } } }

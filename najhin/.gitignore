@@ -1,0 +1,9 @@
+node_modules/
+dist/
+target/
+.wrangler/
+*.log
+.DS_Store
+apps/desktop/src-tauri/binaries/ffmpeg-*
+apps/desktop/src-tauri/binaries/ffprobe-*
+apps/desktop/src-tauri/gen/

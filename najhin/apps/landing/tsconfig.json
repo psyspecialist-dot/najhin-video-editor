@@ -1,0 +1,3 @@
+{ "extends": "../../tsconfig.base.json", "include": ["src"],
+  "compilerOptions": { "jsx": "react-jsx", "jsxImportSource": "react",
+    "paths": { "@najhin/web-recorder": ["../../packages/web-recorder/src/index.ts"] } } }

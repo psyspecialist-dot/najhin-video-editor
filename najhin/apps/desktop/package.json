@@ -1,0 +1,47 @@
+{
+  "name": "@najhin/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:ui": "vite",
+    "build:ui": "tsc --noEmit && vite build",
+    "tauri": "tauri",
+    "typecheck": "tsc --noEmit",
+    "build:win": "tauri build --target x86_64-pc-windows-msvc",
+    "build:mac:arm": "tauri build --target aarch64-apple-darwin",
+    "build:mac:intel": "tauri build --target x86_64-apple-darwin",
+    "build:mac:universal": "tauri build --target universal-apple-darwin",
+    "android:init": "tauri android init",
+    "build:android": "tauri android build --target aarch64 --apk --aab",
+    "ios:init": "tauri ios init",
+    "build:ios": "tauri ios build",
+    "check:sidecar": "node ../../scripts/check-sidecar.mjs",
+    "build:desktop": "bash ../../scripts/build-desktop.sh",
+    "check:standalone": "node ../../../scripts/check-standalone.mjs dist",
+    "test:rust": "cd src-tauri && cargo test"
+  },
+  "dependencies": {
+    "@najhin/shared-types": "workspace:*",
+    "@najhin/timeline-engine": "workspace:*",
+    "@tauri-apps/api": "^2.1.0",
+    "@tauri-apps/plugin-dialog": "^2.0.0",
+    "@tauri-apps/plugin-fs": "^2.0.0",
+    "@tauri-apps/plugin-os": "^2.0.0",
+    "@tauri-apps/plugin-shell": "^2.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "immer": "^10.1.1",
+    "@tauri-apps/plugin-opener": "^2.0.0",
+    "@najhin/web-media": "workspace:*",
+    "@najhin/web-recorder": "workspace:*"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.1.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "typescript": "^5.6.0",
+    "vite": "^5.4.0"
+  }
+}

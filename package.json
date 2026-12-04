@@ -1,0 +1,45 @@
+{
+  "name": "webapp",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node build-demo.mjs && vite build",
+    "preview": "wrangler pages dev",
+    "deploy": "npm run build && wrangler pages deploy",
+    "cf-typegen": "wrangler types --env-interface CloudflareBindings",
+    "build:demo": "node build-demo.mjs",
+    "dev:sandbox": "wrangler pages dev dist --ip 0.0.0.0 --port 3000",
+    "clean-port": "fuser -k 3000/tcp 2>/dev/null || true",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "test:engine": "vitest run --root najhin/packages/timeline-engine",
+    "check:links": "node scripts/check-links.mjs",
+    "check:recorder": "node scripts/check-recorder-contract.mjs",
+    "test:recorder": "vitest run --root najhin/apps/desktop --config vitest.config.ts",
+    "check:standalone": "node scripts/check-standalone.mjs najhin/apps/desktop/dist"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.12.4",
+    "@tauri-apps/plugin-dialog": "^2.8.4",
+    "@tauri-apps/plugin-fs": "^2.7.1",
+    "@types/react": "^18.3.31",
+    "@types/react-dom": "^18.3.7",
+    "autoprefixer": "^10.6.2",
+    "hono": "^4.13.14",
+    "mp4-muxer": "^5.2.2",
+    "mp4box": "^0.5.3",
+    "postcss": "^8.5.32",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tailwindcss": "^3.4.19",
+    "webm-muxer": "^5.1.4"
+  },
+  "devDependencies": {
+    "@hono/vite-build": "^1.11.1",
+    "@hono/vite-dev-server": "^0.26.1",
+    "immer": "^10.2.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.1.4",
+    "vitest": "^2.1.9",
+    "wrangler": "^4.110.0"
+  }
+}

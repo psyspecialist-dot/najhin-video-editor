@@ -1,0 +1,1 @@
+{ "extends": "../../tsconfig.base.json", "include": ["src"], "compilerOptions": { "paths": { "@najhin/shared-types": ["../shared-types/src/index.ts"] } } }

@@ -1,0 +1,13 @@
+# Root pnpm config. The root package.json is the Cloudflare worker (installed with npm — see package-lock.json);
+# it is the ONLY member here so that any pnpm command run from the repo root (e.g. `pnpm store path` by
+# actions/setup-node cache) sees a valid workspace. The real pnpm workspace of the native app lives in
+# najhin/pnpm-workspace.yaml (apps/* + packages/*) — always run pnpm for the desktop app from najhin/.
+packages:
+  - "."
+
+onlyBuiltDependencies:
+  - esbuild
+  - workerd
+allowBuilds:
+  esbuild: true
+  workerd: true

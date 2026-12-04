@@ -1,0 +1,67 @@
+[package]
+name = "najhin"
+version = "1.0.6"
+description = "Najhin — high-performance desktop video editor & screen recorder"
+authors = ["Najhin Team"]
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+# Tauri mobile (Android/iOS) loads the app as a library; desktop keeps the thin `main.rs` binary.
+name = "najhin_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-opener = "2"
+tauri-plugin-shell = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-os = "2"
+tauri-plugin-global-shortcut = "2"   # F9 pause/resume · F10 stop while another app has focus
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+anyhow = "1"
+thiserror = "1"
+log = "0.4"
+env_logger = "0.11"
+uuid = { version = "1", features = ["v4"] }
+dashmap = "6"
+lru = "0.12"
+async-trait = "0.1"
+parking_lot = "0.12"
+
+# Audio capture (mic on both OS, loopback on Windows via WASAPI)
+cpal = "0.15"
+hound = "3"        # WAV writer
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-capture = "1.4"   # Windows.Graphics.Capture (Win10 1903+), 60 fps, cursor capture
+wasapi = "0.15"           # system audio loopback
+windows = { version = "0.58", features = ["Win32_Graphics_Dxgi", "Win32_Graphics_Direct3D11", "Win32_Foundation"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+screencapturekit = "0.3"  # ScreenCaptureKit (macOS 12.3+): display frames + system audio natively
+core-graphics = "0.24"
+objc2 = "0.5"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"      # smaller binary; panics in capture threads are caught at task boundaries
+strip = true
+
+[profile.dev]
+opt-level = 1        # capture/encode paths are unusable at opt-level 0
+[profile.dev.package."*"]
+opt-level = 3

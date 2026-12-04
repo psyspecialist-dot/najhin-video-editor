@@ -1,0 +1,51 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "mobile",
+  "description": "Najhin on Android / iOS \u2014 native WebView, WebCodecs engine, OS file pickers & share sheet",
+  "windows": [
+    "main"
+  ],
+  "platforms": [
+    "android",
+    "iOS"
+  ],
+  "permissions": [
+    "core:default",
+    "core:path:default",
+    "dialog:allow-open",
+    "dialog:allow-save",
+    "dialog:default",
+    "os:default",
+    "fs:default",
+    "fs:allow-read-file",
+    "fs:allow-write-file",
+    {
+      "identifier": "fs:scope",
+      "allow": [
+        {
+          "path": "$APPCACHE/**"
+        },
+        {
+          "path": "$APPDATA/**"
+        },
+        {
+          "path": "$DOCUMENT/**"
+        },
+        {
+          "path": "$DOWNLOAD/**"
+        },
+        {
+          "path": "$VIDEO/**"
+        },
+        {
+          "path": "$PICTURE/**"
+        },
+        {
+          "path": "$TEMP/**"
+        }
+      ]
+    },
+    "opener:default",
+    "opener:allow-open-url"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler", "strict": true, "skipLibCheck": true,
+    "jsx": "react-jsx", "jsxImportSource": "react", "noEmit": true, "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "baseUrl": ".", "types": ["vitest/globals"],
+    "paths": {
+      "@najhin/shared-types": ["najhin/packages/shared-types/src/index.ts"],
+      "@najhin/timeline-engine": ["najhin/packages/timeline-engine/src/index.ts"],
+      "@najhin/web-recorder": ["najhin/packages/web-recorder/src/index.ts"],
+      "@najhin/web-media": ["najhin/packages/web-media/src/index.ts"],
+      "@najhin/web-media/export": ["najhin/packages/web-media/src/export.ts"]
+    }
+  },
+  "include": ["najhin/apps/desktop/src/**/*", "najhin/apps/landing/src/**/*", "najhin/packages/*/src/**/*"]
+}
