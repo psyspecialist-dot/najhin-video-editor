@@ -1,0 +1,262 @@
+# Najhin — native release pipeline
+# Builds every desktop installer the Download Center advertises, with the EXACT filenames the release manifest
+# (src/releases.ts → assetFile()) resolves, and publishes them to GitHub Releases under tag v<version>.
+# Once this job finishes, /download/<key> HEAD-verifies the asset and switches from the status page to a 302.
+#
+# Trigger: push a tag `v1.0.6` (or run manually with a version input).
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version (e.g. 1.0.6)"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  VERSION: ${{ github.event.inputs.version || github.ref_name }}
+
+jobs:
+  desktop:
+    name: desktop (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            args: ""
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            args: "--target aarch64-apple-darwin"
+          # Intel (iMac / older MacBook). GitHub retired macos-13; macos-15-intel is the current x86_64 image.
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            args: "--target x86_64-apple-darwin"
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: najhin/package.json
+          run_install: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: pnpm store cache
+        id: pnpm-cache
+        shell: bash
+        working-directory: najhin
+        run: echo "dir=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-cache.outputs.dir }}
+          key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('najhin/pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: najhin/apps/desktop/src-tauri
+
+      - name: Install deps
+        working-directory: najhin
+        run: pnpm install --frozen-lockfile
+
+      - name: FFmpeg sidecars (NVENC/QSV/AMF on Windows, VideoToolbox on macOS)
+        working-directory: najhin
+        shell: bash
+        run: bash scripts/fetch-ffmpeg.sh ${{ matrix.target }}
+
+      - name: Rust unit tests (recorder pacing / region / mux / camera parsing)
+        working-directory: najhin/apps/desktop/src-tauri
+        run: cargo test --release --target ${{ matrix.target }}
+
+      - name: Standalone audit (no CDN, no browser-only engines in the native bundle)
+        working-directory: najhin
+        shell: bash
+        run: |
+          pnpm --filter @najhin/desktop build:ui
+          node ../scripts/check-standalone.mjs apps/desktop/dist
+
+      - name: Build native app
+        uses: tauri-apps/tauri-action@v0.5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Code signing (optional — without these the builds are unsigned, still installable)
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        with:
+          projectPath: najhin/apps/desktop
+          args: ${{ matrix.args }}
+          tagName: v__VERSION__
+          releaseName: "Najhin v__VERSION__"
+          releaseDraft: false
+          prerelease: false
+
+      - name: Normalise filenames to the manifest contract
+        shell: bash
+        run: |
+          set -e
+          V="${VERSION#v}"
+          OUT=release-assets
+          mkdir -p "$OUT"
+          B=najhin/apps/desktop/src-tauri/target
+          case "${{ matrix.target }}" in
+            x86_64-pc-windows-msvc)
+              cp "$(ls $B/release/bundle/nsis/*-setup.exe | head -1)" "$OUT/Najhin_${V}_x64-setup.exe"
+              cp "$(ls $B/release/bundle/msi/*.msi | head -1)"        "$OUT/Najhin_${V}_x64_en-US.msi"
+              ;;
+            aarch64-apple-darwin)
+              cp "$(ls $B/${{ matrix.target }}/release/bundle/dmg/*.dmg | head -1)" "$OUT/Najhin_${V}_aarch64.dmg"
+              (cd "$B/${{ matrix.target }}/release/bundle/macos" && ditto -c -k --keepParent Najhin.app "$GITHUB_WORKSPACE/$OUT/Najhin_${V}_aarch64.app.zip")
+              ;;
+            x86_64-apple-darwin)
+              cp "$(ls $B/${{ matrix.target }}/release/bundle/dmg/*.dmg | head -1)" "$OUT/Najhin_${V}_x64.dmg"
+              (cd "$B/${{ matrix.target }}/release/bundle/macos" && ditto -c -k --keepParent Najhin.app "$GITHUB_WORKSPACE/$OUT/Najhin_${V}_x64.app.zip")
+              ;;
+          esac
+          (cd "$OUT" && shasum -a 256 * > "SHA256SUMS-${{ matrix.target }}.txt" && cat SHA256SUMS-*.txt)
+
+      - name: Upload to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          files: release-assets/*
+
+  android:
+    # Experimental mobile shell — opt-in (repository variable ANDROID_BUILD=1) and never blocks the desktop installers.
+    name: android (experimental, opt-in)
+    if: ${{ vars.ANDROID_BUILD == '1' }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: najhin/package.json
+          run_install: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: NDK
+        run: sdkmanager "ndk;26.3.11579264" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: najhin/apps/desktop/src-tauri
+
+      - name: Install deps
+        working-directory: najhin
+        run: pnpm install --frozen-lockfile
+
+      - name: Signing keystore (optional — debug-signed APK when absent)
+        if: ${{ env.ANDROID_KEYSTORE_B64 != '' }}
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        working-directory: najhin/apps/desktop/src-tauri
+        run: |
+          mkdir -p gen/android
+          echo "$ANDROID_KEYSTORE_B64" | base64 -d > gen/android/keystore.jks
+          printf 'storeFile=keystore.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$ANDROID_KEYSTORE_PASSWORD" "$ANDROID_KEY_ALIAS" "$ANDROID_KEY_PASSWORD" > gen/android/keystore.properties
+
+      - name: Build APK (arm64) + AAB
+        working-directory: najhin/apps/desktop
+        env:
+          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/26.3.11579264
+        run: |
+          pnpm tauri android init --ci || true
+          pnpm tauri android build --target aarch64 --apk --aab
+
+      - name: Normalise filenames
+        run: |
+          set -e
+          V="${VERSION#v}"
+          OUT=release-assets
+          mkdir -p "$OUT"
+          G=najhin/apps/desktop/src-tauri/gen/android/app/build/outputs
+          APK="$(find $G/apk -name '*.apk' | grep -v unsigned | head -1 || true)"
+          [ -n "$APK" ] || APK="$(find $G/apk -name '*.apk' | head -1)"
+          cp "$APK" "$OUT/Najhin_${V}_android-arm64.apk"
+          AAB="$(find $G/bundle -name '*.aab' | head -1 || true)"
+          [ -z "$AAB" ] || cp "$AAB" "$OUT/Najhin_${V}_android.aab"
+          (cd "$OUT" && sha256sum * > SHA256SUMS-android.txt && cat SHA256SUMS-android.txt)
+
+      - name: Upload to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          files: release-assets/*
+
+  verify:
+    name: verify release assets
+    needs: [desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Every manifest asset must be live on the release (same HEAD check the site performs)
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          V="${VERSION#v}"
+          base="https://github.com/$REPO/releases/download/v$V"
+          bad=0
+          for f in "Najhin_${V}_x64-setup.exe" "Najhin_${V}_x64_en-US.msi" "Najhin_${V}_aarch64.dmg" "Najhin_${V}_x64.dmg" "Najhin_${V}_aarch64.app.zip" "Najhin_${V}_x64.app.zip"; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -I -L "$base/$f")
+            echo "$code  $f"
+            [ "$code" = 200 ] || bad=1
+          done
+          if [ $bad != 0 ]; then
+            echo "::error::some release assets are missing — the Download Center will keep showing 'coming soon' for them"
+            exit 1
+          fi
